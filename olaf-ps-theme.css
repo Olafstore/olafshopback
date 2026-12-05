@@ -1,0 +1,547 @@
+/* =====================================================================
+   OLAF SHOP — "Midnight Console" theme (v1, 2026-12-05)
+   Loaded LAST on every page, after olaf-ui.css. Visual only:
+   colour tokens, glass surfaces, type, focus, motion. No JS hooks,
+   no IDs, no layout logic changed. Delete the <link> to roll back.
+
+   Performance rules followed here:
+   - backdrop-filter only on a few fixed/overlay surfaces (top bar,
+     popovers, dialogs, category dock), never on repeated cards
+   - the background art is one fixed layer painted once
+   - hover motion uses transform only; no infinite animations
+   ===================================================================== */
+
+/* ---------- 1. Tokens: remap the existing olaf-ui variables ---------- */
+html:not(#ps-a):not(#ps-b),
+html:not(#ps-a):not(#ps-b)[data-site-theme],
+html:not(#ps-a):not(#ps-b)[data-site-theme="main"],
+html:not(#ps-a):not(#ps-b)[data-site-theme="store"] {
+  /* palette */
+  --ps-abyss: #030817;        /* page base */
+  --ps-midnight: #0a1631;     /* panels */
+  --ps-deep: #0f2048;         /* raised panels, hover */
+  --ps-blue: #0070d1;         /* primary action */
+  --ps-blue-hi: #1f8bff;      /* hover / focus */
+  --ps-ice: #cfe3ff;          /* focus ring core */
+  --ps-text: #f3f6fc;
+  --ps-text-2: #aebbd3;
+  --ps-text-3: #7f8eab;
+  --ps-line: rgba(140, 175, 255, .14);
+  --ps-line-strong: rgba(150, 190, 255, .28);
+  --ps-glass: rgba(14, 30, 66, .62);
+  --ps-glass-strong: rgba(10, 22, 50, .86);
+
+  /* olaf-ui token remap */
+  --ui-bg: var(--ps-abyss);
+  --ui-bg-soft: #071027;
+  --ui-surface: rgba(13, 28, 60, .72);
+  --ui-surface-2: rgba(20, 40, 84, .78);
+  --ui-surface-3: rgba(32, 58, 112, .85);
+  --ui-border: var(--ps-line);
+  --ui-border-strong: var(--ps-line-strong);
+  --ui-text: var(--ps-text);
+  --ui-text-2: var(--ps-text-2);
+  --ui-text-3: var(--ps-text-3);
+  --ui-accent: var(--ps-blue);
+  --ui-accent-hover: var(--ps-blue-hi);
+  --ui-accent-soft: rgba(31, 139, 255, .16);
+  --ui-on-accent: #ffffff;
+  --ui-icon: #6fb2ff;
+  --ui-fill: rgba(32, 58, 112, .85);
+  --ui-fill-hover: rgba(44, 76, 140, .9);
+  --ui-active-border: rgba(31, 139, 255, .55);
+  --ui-r-sm: 10px;
+  --ui-r-md: 14px;
+  --ui-r-lg: 18px;
+  --ui-shadow-1: 0 1px 2px rgba(0, 4, 20, .5);
+  --ui-shadow-2: 0 18px 40px rgba(0, 6, 28, .55);
+  --ui-ring: 0 0 0 2px var(--ps-abyss), 0 0 0 4px var(--ps-ice), 0 0 18px 4px rgba(31, 139, 255, .45);
+  --ui-ease: cubic-bezier(.2, .8, .2, 1);
+
+  color-scheme: dark;
+  background: var(--ps-abyss);
+}
+
+/* ---------- 2. Background art: one fixed, static layer ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body {
+  background: var(--ps-abyss) !important;
+  color: var(--ps-text);
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+  display: block !important;
+  background:
+    radial-gradient(1100px 620px at 12% -8%, rgba(0, 112, 209, .38), transparent 62%),
+    radial-gradient(900px 700px at 105% 18%, rgba(54, 72, 214, .26), transparent 60%),
+    radial-gradient(1200px 520px at 50% 118%, rgba(0, 90, 190, .22), transparent 65%),
+    linear-gradient(180deg, #06112a 0%, var(--ps-abyss) 46%, #020611 100%) !important;
+  opacity: 1 !important;
+  transform: translateZ(0);
+}
+/* the light arc: a single soft curve across the top, PS-style */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body::after {
+  content: "" !important;
+  position: fixed !important;
+  left: -20vw !important;
+  right: -20vw !important;
+  top: -62vh !important;
+  height: 100vh !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+  display: block !important;
+  border-radius: 50% !important;
+  border-bottom: 1px solid rgba(120, 180, 255, .22) !important;
+  box-shadow: 0 30px 90px -40px rgba(31, 139, 255, .45) !important;
+  background: none !important;
+  transform: translateZ(0);
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.app-shell, main) { background: transparent !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .app-shell::before,
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .app-shell::after { display: none !important; }
+
+/* ---------- 3. Type ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body { font-family: "Kanit", "Noto Sans Thai", system-ui, sans-serif; line-height: 1.6; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body h1 { font-weight: 600 !important; letter-spacing: -.015em !important; line-height: 1.18 !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(h2, h3) { font-weight: 500 !important; letter-spacing: -.005em !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.eyebrow, .olaf-steam-kicker, .olaf-steam-section-head p) {
+  color: #8fc2ff !important;
+  letter-spacing: .04em !important;
+  font-weight: 500 !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(p, small) > a:not([class]) { color: #8fc2ff; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(p, small) > a:not([class]):hover { color: #ffffff; }
+
+/* ---------- 4. Focus: the console "selected tile" ring ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :focus-visible {
+  outline: none !important;
+  box-shadow: var(--ui-ring) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body ::selection { background: rgba(31, 139, 255, .45); color: #fff; }
+
+/* ---------- 5. Top bar: frosted glass ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.topbar, .site-topbar-unified, .refresh-header) {
+  background: rgba(4, 12, 32, .72) !important;
+  -webkit-backdrop-filter: saturate(160%) blur(16px) !important;
+  backdrop-filter: saturate(160%) blur(16px) !important;
+  border-bottom: 1px solid var(--ps-line) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .main-nav a {
+  color: var(--ps-text-2) !important;
+  border-radius: 999px !important;
+  padding-inline: 12px !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .main-nav a:hover { color: #fff !important; background: rgba(255, 255, 255, .06) !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.main-nav a.is-active, .main-nav a[aria-current="page"]) {
+  color: #fff !important;
+  background: rgba(31, 139, 255, .18) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .main-nav a::after,
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .main-nav a.is-active::after { display: none !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.site-global-search, .topbar-search-form) {
+  background: rgba(255, 255, 255, .06) !important;
+  border: 1px solid var(--ps-line) !important;
+  border-radius: 999px !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.icon-button, .account-button, .topbar .icon-button) {
+  background: rgba(255, 255, 255, .06) !important;
+  border: 1px solid var(--ps-line) !important;
+  border-radius: 999px !important;
+  color: var(--ps-text) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.icon-button, .account-button):hover { background: rgba(255, 255, 255, .12) !important; border-color: var(--ps-line-strong) !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .brand-mark { border-radius: 12px !important; }
+
+/* ---------- 6. Buttons ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.primary-button, .register-button, .pd-buy-btn, .submit-order-btn, .primary-link, .auth-submit, button[type="submit"].primary-button) {
+  background: var(--ps-blue) !important;
+  color: #fff !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  font-weight: 500 !important;
+  box-shadow: 0 6px 18px -6px rgba(0, 112, 209, .7) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.primary-button, .register-button, .pd-buy-btn, .submit-order-btn, .primary-link, .auth-submit):hover {
+  background: var(--ps-blue-hi) !important;
+  transform: translateY(-1px) scale(1.02);
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.secondary-button, .ghost-button, .pd-favorite-btn, .cancel-order-btn, .pagination-btn, .profile-order-open) {
+  background: rgba(255, 255, 255, .07) !important;
+  color: var(--ps-text) !important;
+  border: 1px solid var(--ps-line-strong) !important;
+  border-radius: 999px !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.secondary-button, .ghost-button, .pd-favorite-btn, .cancel-order-btn, .pagination-btn, .profile-order-open):hover {
+  background: rgba(255, 255, 255, .13) !important;
+  border-color: rgba(200, 220, 255, .45) !important;
+}
+
+/* tabs and segmented filters read as console pills */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .tab-button {
+  background: rgba(255, 255, 255, .05) !important;
+  border: 1px solid var(--ps-line) !important;
+  border-radius: 14px !important;
+  color: var(--ps-text-2) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .tab-button:hover { color: #fff !important; background: rgba(255, 255, 255, .1) !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.tab-button, .pagination-btn).is-active,
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .segmented :is(button, a).is-active {
+  background: linear-gradient(180deg, rgba(31, 139, 255, .32), rgba(0, 112, 209, .2)) !important;
+  border-color: rgba(120, 185, 255, .7) !important;
+  color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18) !important;
+}
+
+/* ---------- 7. Surfaces: translucent panels (no blur = cheap) ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(
+  .panel-block, .side-panel, .support-panel, .catalog-results-bar,
+  .home-free-games, .stats-strip > article,
+  .recent-purchases-card, .video-showcase-card, .checkout-band, .info-band,
+  .olaf-steam-collection-row, .discovery-row, .discovery-theme-row,
+  .pd-info-card, .pd-sidebar-card, .pd-category-guide-panel, .pd-arrow-accordion,
+  .catalog-tag-panel, .catalog-side-categories, .profile-card, .panel-card,
+  .member-showcase, .member-stats, .point-topup-card, .olaf-steam-spotlight
+) {
+  background: linear-gradient(180deg, rgba(18, 38, 80, .62), rgba(10, 22, 50, .62)) !important;
+  border: 1px solid var(--ps-line) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .olaf-steam-spotlight-info { background: transparent !important; }
+
+/* overlays get the real blur, there are only ever one or two on screen */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.user-popover, .notification-popover, .language-popover, .search-suggestions, .site-global-search-results, .filter-popover, .catalog-sort-menu) {
+  background: var(--ps-glass-strong) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important;
+  border: 1px solid var(--ps-line-strong) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--ui-shadow-2) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(dialog, .product-dialog, .favorites-dialog, .payment-dialog, .dashboard-dialog, .premium-dialog) {
+  background: linear-gradient(180deg, rgba(16, 34, 74, .96), rgba(6, 14, 34, .97)) !important;
+  border: 1px solid var(--ps-line-strong) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 30px 80px rgba(0, 4, 20, .7) !important;
+  color: var(--ps-text);
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body dialog::backdrop {
+  background: rgba(2, 8, 24, .66) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+/* ---------- 8. Game tiles (every product grid) ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.product-card, .catalog-shop-card, .game-card, .olaf-steam-deal-card, .pd-related-card, .discovery-card, .home-free-game-card, .olaf-steam-theme-card) {
+  background: linear-gradient(180deg, rgba(20, 40, 84, .7), rgba(9, 20, 46, .8)) !important;
+  border: 1px solid var(--ps-line) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset !important;
+  transition: transform .22s var(--ui-ease), border-color .22s var(--ui-ease), box-shadow .22s var(--ui-ease) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.product-card, .catalog-shop-card, .game-card, .olaf-steam-deal-card, .pd-related-card, .discovery-card, .home-free-game-card, .olaf-steam-theme-card):is(:hover, :focus-within) {
+  transform: translateY(-4px) !important;
+  border-color: rgba(150, 200, 255, .55) !important;
+  box-shadow: 0 0 0 1px rgba(150, 200, 255, .25), 0 16px 34px -12px rgba(0, 112, 209, .55) !important;
+  background: linear-gradient(180deg, rgba(26, 52, 106, .8), rgba(11, 24, 54, .85)) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.product-image, .olaf-steam-deal-media, .pd-related-img) { background: #071027 !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .catalog-kind {
+  background: rgba(3, 10, 28, .78) !important;
+  border: 1px solid rgba(160, 200, 255, .25) !important;
+  color: #fff !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.product-body, .olaf-steam-deal-body, .pd-related-body) h3 { color: #fff !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .catalog-buy {
+  background: var(--ps-blue) !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .catalog-buy:hover { background: var(--ps-blue-hi) !important; }
+
+/* prices: white numbers, PS-style blue sale chip */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.olaf-steam-price, .catalog-buy-row strong, .pd-price-main, .pd-related-price, .premium-product-price) { color: #fff !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.pd-price-discount, .olaf-steam-price .discount, .olaf-steam-discount, .discount-pill, .olaf-sale-pct, [class*="discount-badge"]) {
+  background: #1f8bff !important;
+  color: #fff !important;
+  border-radius: 8px !important;
+}
+
+/* chips */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.olaf-steam-tags a, .pd-genre-tag, .catalog-tag-panel button, .category-list button, .pd-badge, .live-status-pill, .payment-badge, a.tag, .olaf-preview-tags a, #catalog-tag-categories a, .catalog-tag-reset) {
+  background: rgba(255, 255, 255, .06) !important;
+  border: 1px solid var(--ps-line) !important;
+  border-radius: 999px !important;
+  color: var(--ps-text-2) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.olaf-steam-tags a, .pd-genre-tag, .catalog-tag-panel button, .category-list button, a.tag, #catalog-tag-categories a):hover { color: #fff !important; border-color: var(--ps-line-strong) !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.category-list button, .catalog-side-categories button).is-active,
+html:not(#ps-a):not(#ps-b):not(#ps-c) body #catalog-tag-categories a[aria-current="true"] {
+  background: rgba(31, 139, 255, .2) !important;
+  border-color: rgba(120, 185, 255, .6) !important;
+  color: #fff !important;
+}
+
+/* form controls */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  background-color: rgba(3, 10, 28, .65) !important;
+  border-color: var(--ps-line-strong) !important;
+  border-radius: 12px;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--ps-blue-hi); }
+
+/* ---------- 9. Home ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .hero {
+  background: transparent !important;
+  border-bottom: 0 !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .hero-media { opacity: .5 !important; filter: none !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .hero-media::after {
+  background: linear-gradient(90deg, var(--ps-abyss) 0%, rgba(3, 8, 23, .7) 48%, rgba(3, 8, 23, .1) 100%),
+              linear-gradient(0deg, var(--ps-abyss) 0%, transparent 40%) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .hero h1 {
+  font-size: clamp(30px, 4vw, 54px) !important;
+  font-weight: 600 !important;
+  color: #fff !important;
+  text-wrap: balance;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .hero-content > p:not(.eyebrow) { color: var(--ps-text-2) !important; font-size: 17px !important; max-width: 56ch; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .hero-game-card { border-radius: 16px !important; border: 1px solid var(--ps-line-strong) !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .stats-strip > article strong { color: #fff !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .stats-strip > article > div > div { background: rgba(31, 139, 255, .18) !important; color: #8fc2ff !important; border-radius: 12px !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.olaf-steam-arrow, .olaf-steam-track-controls button, .home-free-games-nav) {
+  background: rgba(4, 12, 32, .7) !important;
+  border: 1px solid var(--ps-line-strong) !important;
+  border-radius: 999px !important;
+  color: #fff !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .olaf-steam-dots button { background: rgba(255, 255, 255, .22) !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .olaf-steam-dots button.is-active { background: #fff !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.olaf-steam-section-head h2, .section-heading h2, .home-free-games-heading h2, .pd-section-title, .pd-related-heading h2) {
+  font-size: clamp(20px, 2vw, 26px) !important;
+  font-weight: 500 !important;
+  color: #fff !important;
+}
+
+/* ---------- 10. Category dock (home): the quick way into the catalogue ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .ps-dock {
+  position: relative;
+  z-index: 2;
+  width: min(1400px, calc(100% - 32px));
+  margin: 8px auto 28px;
+  padding: 14px;
+  border: 1px solid var(--ps-line-strong);
+  border-radius: 24px;
+  /* no blur here: it only sits over the static page background */
+  background: linear-gradient(180deg, rgba(16, 36, 80, .66), rgba(8, 20, 48, .6));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 20px 50px -24px rgba(0, 40, 120, .6);
+}
+.ps-dock-title { margin: 2px 6px 12px; color: #fff; font-size: 18px; font-weight: 500; }
+.ps-dock-types {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ps-dock-types a {
+  display: grid;
+  gap: 2px;
+  min-height: 84px;
+  align-content: end;
+  padding: 14px 16px;
+  border: 1px solid var(--ps-line);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--ps-tile, rgba(31, 139, 255, .32)), transparent 60%),
+    rgba(255, 255, 255, .04);
+  color: #fff;
+  text-decoration: none;
+  transition: transform .2s var(--ui-ease), border-color .2s var(--ui-ease), background-color .2s var(--ui-ease);
+}
+.ps-dock-types a:hover { transform: translateY(-3px); border-color: rgba(150, 200, 255, .6); background-color: rgba(255, 255, 255, .08); }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .ps-dock-types strong { color: #fff; font-size: 16px; font-weight: 500; line-height: 1.3; }
+.ps-dock-types span { color: var(--ps-text-2); font-size: 12px; line-height: 1.4; }
+.ps-dock-types li:nth-child(2) a { --ps-tile: rgba(64, 120, 255, .34); }
+.ps-dock-types li:nth-child(3) a { --ps-tile: rgba(0, 170, 220, .3); }
+.ps-dock-types li:nth-child(4) a { --ps-tile: rgba(120, 90, 255, .32); }
+.ps-dock-types li:nth-child(5) a { --ps-tile: rgba(0, 140, 255, .26); }
+.ps-dock-types li:nth-child(6) a { --ps-tile: rgba(40, 200, 170, .24); }
+.ps-dock-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--ps-line);
+  list-style: none;
+}
+.ps-dock-genres a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--ps-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  color: var(--ps-text-2);
+  font-size: 14px;
+  text-decoration: none;
+  transition: color .15s, border-color .15s, background-color .15s;
+}
+.ps-dock-genres a:hover { color: #fff; border-color: rgba(150, 200, 255, .55); background: rgba(31, 139, 255, .16); }
+@media (max-width: 1100px) { .ps-dock-types { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body .ps-dock { width: calc(100% - 20px); padding: 12px; border-radius: 20px; }
+  .ps-dock-types { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ps-dock-types a { min-height: 72px; padding: 12px; }
+  .ps-dock-types strong { font-size: 15px; }
+  .ps-dock-genres { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .ps-dock-genres::-webkit-scrollbar { display: none; }
+  .ps-dock-genres a { flex: none; }
+}
+
+/* ---------- 11. Footer + floating Discord button ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(footer, .site-footer) {
+  background: rgba(2, 7, 20, .7) !important;
+  border-top: 1px solid var(--ps-line) !important;
+}
+/* The label-sized Discord pill covered buy buttons at the bottom-right.
+   It is now a round icon that shows its label only on hover / focus. */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .discord-floating-link {
+  width: 52px !important;
+  min-width: 52px !important;
+  height: 52px !important;
+  min-height: 52px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  right: 18px !important;
+  bottom: 18px !important;
+  top: auto !important;
+  border-radius: 999px !important;
+  background: rgba(10, 24, 56, .82) !important;
+  border: 1px solid var(--ps-line-strong) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: 0 10px 26px rgba(0, 6, 28, .55) !important;
+  overflow: visible !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .discord-floating-link > :is(strong, small) {
+  position: absolute !important;
+  right: calc(100% + 10px);
+  top: 50%;
+  translate: 0 -50%;
+  display: block !important;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ps-glass-strong);
+  border: 1px solid var(--ps-line-strong);
+  color: #fff !important;
+  font-size: 13px !important;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .discord-floating-link > small { display: none !important; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .discord-floating-link:is(:hover, :focus-visible) > strong { opacity: 1; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .discord-floating-link > span { margin: 0 !important; background: transparent !important; box-shadow: none !important; }
+@media (max-width: 760px) {
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body .discord-floating-link { width: 46px !important; min-width: 46px !important; height: 46px !important; min-height: 46px !important; right: 12px !important; bottom: 14px !important; }
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body .discord-floating-link > strong { display: none !important; }
+}
+
+/* ---------- 12. Page heroes (catalogue, rentals, top-up, software, free games) ---------- */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.catalog-hero, .page-hero, .rental-hero, .point-topup-hero, .extras-hero, .free-games-hero, .free-random-hero) {
+  background: linear-gradient(120deg, rgba(0, 112, 209, .28), rgba(10, 22, 50, .55) 55%, rgba(60, 60, 200, .18)) !important;
+  border: 1px solid var(--ps-line-strong) !important;
+  border-radius: 24px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08) !important;
+}
+
+/* ---------- 13. Small screens: lighter blur, tighter chrome ---------- */
+@media (max-width: 760px) {
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.topbar, .site-topbar-unified, .refresh-header) {
+    -webkit-backdrop-filter: blur(10px) !important;
+    backdrop-filter: blur(10px) !important;
+    background: rgba(4, 12, 32, .86) !important;
+  }
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body::after { top: -78vh !important; }
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.product-card, .catalog-shop-card, .game-card, .olaf-steam-deal-card):hover { transform: none !important; }
+}
+
+/* ---------- 14. Comfort: users who ask for less motion or no transparency ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body *,
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body *::before,
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.topbar, .site-topbar-unified, .refresh-header, .ps-dock, .user-popover, .notification-popover, .search-suggestions, dialog) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: #0a1631 !important;
+  }
+}
+
+/* dock list items must not shrink, or the genre chips wrap one letter per line on phones */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .ps-dock-genres > li { flex: none; }
+
+/* ---------- 15. Performance: blur only where it is worth it ----------
+   The old layers put backdrop-filter on ~80 repeated elements on the home
+   page (favourite hearts, price tags, previews). Each one forces the GPU to
+   re-blur on every scroll frame, which made low-end phones stutter.
+   Blur is now off everywhere, then allowed back on a short list of
+   one-per-screen surfaces. */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body *:not(.topbar):not(.site-topbar-unified):not(.refresh-header):not(.discord-floating-link):not(dialog):not(.user-popover):not(.notification-popover):not(.language-popover):not(.search-suggestions):not(.site-global-search-results):not(.filter-popover):not(.catalog-sort-menu):not(.inventory-modal-backdrop) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* those small overlays relied on blur for legibility; give them an opaque tint instead */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body :is(.favorite-toggle, .olaf-steam-activity-price, .pd-related-discount, .promo-mute-btn) {
+  background-color: rgba(3, 10, 28, .86) !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .olaf-steam-activity-price b {
+  background: #1f8bff !important;
+  color: #fff !important;
+}
+
+/* ---------- 16. Layout fixes found while re-theming ---------- */
+/* software category pills: "Microsoft Office" wrapped onto three lines */
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .sw-categories button > span { min-width: 0; }
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .sw-categories button b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .sw-categories button {
+  background: rgba(255, 255, 255, .05) !important;
+  border: 1px solid var(--ps-line) !important;
+  border-radius: 999px !important;
+}
+html:not(#ps-a):not(#ps-b):not(#ps-c) body .sw-categories button:is(:hover, [aria-pressed="true"]) {
+  background: rgba(31, 139, 255, .18) !important;
+  border-color: rgba(120, 185, 255, .6) !important;
+}
+/* phones: the fanned deal cards pushed the category dock below the fold.
+   Hide that decoration so the categories are visible on the first screen. */
+@media (max-width: 640px) {
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body .hero .hero-deal { display: none !important; }
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body .hero { min-height: 0 !important; padding-bottom: 8px !important; }
+  html:not(#ps-a):not(#ps-b):not(#ps-c) body .hero h1 { font-size: 28px !important; }
+}
