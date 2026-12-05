@@ -73,3 +73,26 @@ dialog.supplier-vault::backdrop{background:rgba(10, 10, 10, 0.851);backdrop-filt
 .supplier-vault .supplier-guard-contact:hover{transform:translateY(-1px);background:linear-gradient(135deg,#916719,#664811);box-shadow:0 0 16px #ffc34a55;color:#fff8e7;text-decoration:none}
 .supplier-vault .supplier-guard-contact[hidden]{display:none!important}
 @media(max-width:560px){.supplier-vault .supplier-guard-contact{width:100%}}
+/* v93: Steam Guard 3 requests per purchase */
+.supplier-vault .supplier-guard-quota{margin:6px 0 10px;padding:7px 11px;border:1px solid #3f3f3f;border-radius:9px;background:#1d1d1d;color:#d9d9d9;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.supplier-vault .supplier-guard-quota.is-low{border-color:#c98d2a;background:#2a2112;color:#ffd98a}
+.supplier-vault .supplier-guard-limit{animation:none;border-color:#e0625a;background:radial-gradient(ellipse at 0 50%,#9f2a1a40,transparent 55%),linear-gradient(115deg,#3a1a17,#211716 72%);box-shadow:inset 0 1px #fff2,0 0 18px #f0503026}
+.supplier-vault .supplier-guard-limit .supplier-guard-cooldown-title{color:#ffb1a6}
+.supplier-vault .supplier-guard-limit .supplier-guard-cooldown-title::before{border-color:#ff8a7a;background:#f04e3022;color:#ff9a8a}
+.supplier-vault .supplier-guard-limit .supplier-guard-cooldown-description{color:#e6bdb5}
+dialog.supplier-guard-terms{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border:1px solid #e3a531;border-radius:16px;background:linear-gradient(150deg,#262118,#181818 70%);color:#f1f1f1;box-shadow:0 20px 60px #000a;font-family:inherit}
+dialog.supplier-guard-terms::backdrop{background:rgba(10,10,10,.72);backdrop-filter:blur(4px)}
+.supplier-guard-terms h3{margin:0 0 12px;font-size:19px;font-weight:850;color:#ffe1a0}
+.supplier-guard-terms-warning{display:grid;gap:4px;margin:0 0 12px;padding:11px 13px;border:1px solid #c98d2a;border-radius:10px;background:#3a2b14;font-size:13px;line-height:1.45}
+.supplier-guard-terms-warning strong{color:#ffd36b;font-size:14px}
+.supplier-guard-terms-warning span{color:#ead6a8}
+.supplier-guard-terms-rules{display:grid;gap:8px;margin:0 0 14px;padding-left:20px;color:#e2e2e2;font-size:13px;line-height:1.5}
+.supplier-guard-terms-check{display:flex;align-items:flex-start;gap:10px;margin:0 0 16px;padding:11px 12px;border:1px solid #4c4c4c;border-radius:10px;background:#1e1e1e;cursor:pointer;font-size:13px;line-height:1.45;color:#f4f4f4}
+.supplier-guard-terms-check input{flex:none;width:20px;height:20px;margin:0;accent-color:#43ca9c;cursor:pointer}
+.supplier-guard-terms-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.supplier-guard-terms-actions button{min-height:40px;padding:8px 16px;border-radius:9px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.supplier-guard-terms-cancel{border:1px solid #555;background:#2a2a2a;color:#e4e4e4}
+.supplier-guard-terms-ok{border:1px solid #43ca9c;background:linear-gradient(135deg,#1d7a5c,#135240);color:#effff8}
+.supplier-guard-terms-ok:disabled{border-color:#444;background:#2a2a2a;color:#777;cursor:not-allowed}
+@media(max-width:560px){.supplier-guard-terms-actions button{flex:1}}
+.supplier-vault .supplier-guard-limit .supplier-guard-contact{box-sizing:border-box;max-width:100%;border-color:#e0625a;background:linear-gradient(135deg,#8a2a20,#5a1a14);color:#fff1ee}
