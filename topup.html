@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <title>เติม Point | OLAF SHOP</title>
+  <meta name="description" content="เติม OLAF Point ผ่านพร้อมเพย์หรือ TrueMoney Wallet">
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/v2/assets/v2.css?v=1">
+</head>
+<body data-page="topup">
+  <a class="sr-only" href="#main">ข้ามไปเนื้อหา</a>
+  <header id="hdr"></header>
+  <main id="main">
+    <div class="wrap">
+      <header class="topup-head">
+        <div><h1>เติม Point</h1><p>1 บาท = 1 Point ใช้จ่ายค่าเกม ลดราคา หรือสุ่มเกมได้ทันทีหลังสลิปผ่านการตรวจ</p></div>
+        <div class="wallet" data-wallet hidden><span data-wallet-icon></span><div><small>ยอดคงเหลือ</small><b data-balance>0</b> <span style="color:var(--fog)">Point</span></div></div>
+      </header>
+      <form class="topup" data-topup novalidate>
+        <section class="panel" aria-labelledby="pick-title">
+          <h2 id="pick-title">เลือกจำนวน Point</h2>
+          <p>กดเลือกแพ็ก หรือพิมพ์จำนวนเองด้านล่าง</p>
+          <div class="packs" role="group" aria-label="แพ็ก Point" data-packs></div>
+          <label class="custom"><span>หรือพิมพ์จำนวนเอง (1 – 50,000 Point)</span>
+            <input class="field" data-amount type="number" min="1" max="50000" step="1" value="100" inputmode="numeric"></label>
+        </section>
+        <aside class="panel summary" aria-labelledby="sum-title">
+          <h2 id="sum-title">สรุปรายการ</h2>
+          <div class="box"><div class="row"><span>ได้รับ</span><b data-get>100 Point</b></div><div class="row total" style="margin-top:10px"><span>ยอดชำระ</span><b data-pay>฿100</b></div></div>
+          <div class="methods" role="radiogroup" aria-label="ช่องทางชำระเงิน">
+            <label class="method"><input type="radio" name="pm" value="promptpay" checked><span data-ic="qr"></span><b>พร้อมเพย์ QR</b><small>แอปธนาคารไหนก็ได้</small></label>
+            <label class="method"><input type="radio" name="pm" value="wallet"><span data-ic="wallet"></span><b>TrueMoney Wallet</b><small>สแกนด้วยแอป TrueMoney</small></label>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" data-submit>สร้างรายการเติม Point</button>
+          <p class="note" data-login hidden>ต้องเข้าสู่ระบบก่อนเติม Point · <a data-login-link href="/login.html">เข้าสู่ระบบ</a></p>
+          <p class="note">สลิปปลอม สลิปซ้ำ หรือรูปที่ไม่มี QR จะถูกปฏิเสธเพื่อความปลอดภัยของบัญชี</p>
+        </aside>
+      </form>
+      <ol class="flow" aria-label="ขั้นตอนการเติม">
+        <li><b>เลือกยอด</b>กดแพ็ก หรือพิมพ์จำนวนเอง</li>
+        <li><b>สแกนจ่าย</b>ผ่านพร้อมเพย์ หรือ TrueMoney</li>
+        <li><b>แนบสลิป</b>ระบบตรวจ QR ยอดเงิน และเวลาให้</li>
+        <li><b>Point เข้าบัญชี</b>ใช้ได้ทันทีหลังสลิปผ่าน</li>
+      </ol>
+    </div>
+
+  </main>
+  <footer id="ftr"></footer>
+
+  <!-- existing OLAF backend (unchanged files from the main site) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="/slip-qr-scanner.js?v=20261026-wallet-qr-v3"></script>
+  <script src="/supabase-client.js?v=20261025-api-orders-v86"></script>
+  <script src="/platform-store.js?v=20260605-admin-users"></script>
+  <script src="/age-gate.js?v=20260925-v16"></script>
+  <script src="/supplier-catalog.js?v=20260925-v18"></script>
+  <script src="/extra-products.js?v=20260919-office-v260"></script>
+  <!-- v2 storefront -->
+  <script src="/v2/js/core.js?v=1"></script>
+  <script src="/v2/js/pay.js?v=1"></script>
+  <script src="/v2/js/topup.js?v=1"></script>
+</body>
+</html>
