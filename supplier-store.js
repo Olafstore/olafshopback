@@ -10,7 +10,7 @@
     SUPPLIER_PRODUCT_UNAVAILABLE:'สินค้านี้ยังไม่เปิดขาย',IDEMPOTENCY_CONFLICT:'คำขอสั่งซื้อเดิมไม่ตรงกัน กรุณาโหลดออเดอร์ก่อนลองใหม่',
     SUPPLIER_FULFILLMENT_BUSY:'กำลังจัดส่ง กรุณารอสักครู่แล้วโหลดออเดอร์ใหม่',SUPPLIER_MANUAL_REVIEW_REQUIRED:'ออเดอร์นี้ต้องให้ร้านตรวจสอบ กรุณาติดต่อร้าน',
     VERIFIED_PAYMENT_REQUIRED:'ยังไม่มีผลยืนยันชำระเงินที่ถูกต้อง',DELIVERY_NOT_READY:'ยังส่งมอบไม่สำเร็จ กรุณาโหลดสถานะใหม่',
-    CODE_LIMIT_REACHED:'ออเดอร์นี้ขอเลขยืนยัน Steam Guard ครบ 3 ครั้งแล้ว หากต้องการเลขยืนยันเพิ่ม กรุณาซื้อสินค้าใหม่',GUARD_COOLDOWN:'ออเดอร์นี้ขอเลขยืนยัน Steam Guard ครบ 3 ครั้งแล้ว หากต้องการเลขยืนยันเพิ่ม กรุณาซื้อสินค้าใหม่',GUARD_ORDER_LIMIT:'ออเดอร์นี้ขอเลขยืนยัน Steam Guard ครบ 3 ครั้งแล้ว หากต้องการเลขยืนยันเพิ่ม กรุณาซื้อสินค้าใหม่',CODE_UNAVAILABLE:'บัญชีนี้ไม่รองรับ Steam Guard อัตโนมัติ',
+    CODE_LIMIT_REACHED:'ออเดอร์นี้ใช้โควตาขอ Steam Guard ครบแล้ว กรุณาติดต่อแอดมินเพื่อรับเลขยืนยัน',GUARD_COOLDOWN:'ขอ Steam Guard ครบ 3 ครั้งแล้ว กรุณารอให้หมดเวลานับถอยหลัง',CODE_UNAVAILABLE:'บัญชีนี้ไม่รองรับ Steam Guard อัตโนมัติ',
     ORDER_REFUNDED:'ออเดอร์นี้ถูกคืนเงินแล้ว',GUARD_WINDOW_CLOSED:'รอบ Steam Guard สิ้นสุดแล้ว กรุณากดเปิดรอบใหม่',
     GUARD_BUSY:'กำลังประมวลผล Steam Guard กรุณารออย่างน้อย 65 วินาที',RATE_LIMITED:'เรียกถี่เกินไป กรุณารอแล้วลองใหม่',
     SUPPLIER_RATE_LIMITED:'มีคำขอมาก กรุณารอหนึ่งนาทีแล้วลองใหม่',ORDER_NOT_FOUND:'ไม่พบออเดอร์ของคุณ',
@@ -41,7 +41,7 @@
     const res=await fetch(`/api/admin-supplier?action=shop-${action}`,{method:body===undefined?'GET':'POST',headers,cache:'no-store',signal:AbortSignal.timeout(30000),...(body!==undefined?{body:JSON.stringify(body)}:{})});
     const result=await res.json();if(version!==epoch)throw new Error('SESSION_CHANGED');
     if(!res.ok||!result.success){
-      const retryAfter=Math.min(3600,Math.max(1,Number(res.headers.get('Retry-After'))||Number(result.retryAfter)||Number(result.error?.retryAfter)||60));
+      const retryAfter=Math.min(result.code==='GUARD_COOLDOWN'?86400:3600,Math.max(1,Number(res.headers.get('Retry-After'))||Number(result.retryAfter)||Number(result.error?.retryAfter)||(result.code==='GUARD_COOLDOWN'?86400:60)));
       if(checkoutAction&&(res.status===429||['SUPPLIER_RATE_LIMITED','RATE_LIMITED','SUPPLIER_DATABASE_RATE_LIMITED'].includes(result.code)))checkoutCooldowns.set(cooldownKey,Date.now()+retryAfter*1000);
       throw Object.assign(new Error(),{code:result.code,diagnostics:result.diagnostics,retryAfter});
     }return result.data;
@@ -170,51 +170,20 @@
     if(dialog.querySelector('[data-supplier-vault-retry]'))return;
     const retry=button('โหลดออเดอร์อีกครั้ง',()=>openInventory(orderId));retry.dataset.supplierVaultRetry='';retry.className='supplier-vault-retry';dialog.append(retry);
   }
-  const GUARD_MAX=3;
-  const isGuardLimit=code=>['GUARD_ORDER_LIMIT','CODE_LIMIT_REACHED','GUARD_COOLDOWN'].includes(code);
-  const guardUsedOf=o=>Math.min(GUARD_MAX,Math.max(0,Math.trunc(Number(o?.guardRequests?.used))||0));
-  function setGuardQuota(section,used){
-    const quota=section.querySelector('[data-guard-quota]');if(!quota)return;
-    const left=Math.max(0,GUARD_MAX-used);quota.textContent=`ขอเลขยืนยันแล้ว ${used}/${GUARD_MAX} ครั้ง · เหลืออีก ${left} ครั้งสำหรับการซื้อนี้`;
-    quota.classList.toggle('is-low',left<=1);
-  }
-  function showGuardLimit(section,o,start){
-    section.querySelector('[data-guard-cooldown]')?.remove();setGuardQuota(section,GUARD_MAX);
-    const status=el('div',undefined,'supplier-guard-cooldown supplier-guard-limit');status.dataset.guardCooldown='';status.setAttribute('role','status');
-    const copy=el('div',undefined,'supplier-guard-cooldown-copy');
-    copy.append(el('strong','ขอเลขยืนยันครบ 3 ครั้งแล้ว','supplier-guard-cooldown-title'),
-      el('span','1 การซื้อขอเลขยืนยัน Steam Guard ได้ 3 ครั้งเท่านั้น หากต้องการเลขยืนยันเพิ่ม กรุณาซื้อสินค้านี้ใหม่','supplier-guard-cooldown-description'));
-    const buy=el('a','ซื้อใหม่','supplier-guard-contact');
-    buy.href=o?.productId?'product.html?id='+encodeURIComponent('supplier-'+o.productId):'index.html#catalog';
-    status.append(copy,buy);
+  function showGuardCooldown(section,seconds,start){
+    section.querySelector('[data-guard-cooldown]')?.remove();
+    const status=el('div',undefined,'supplier-guard-cooldown');status.dataset.guardCooldown='';
+    const heading=el('strong','ครบจำนวนการขอ Steam Guard แล้ว','supplier-guard-cooldown-title');
+    const description=el('span','ระบบกำลังพักการขอรหัสชั่วคราว','supplier-guard-cooldown-description');
+    const clock=el('div',undefined,'supplier-guard-cooldown-clock');clock.setAttribute('aria-label','เวลาที่เหลือก่อนขอรหัสใหม่ได้');
+    const units={};for(const [key,label] of [['hours','ชั่วโมง'],['minutes','นาที'],['seconds','วินาที']]){const item=el('span',undefined,'supplier-guard-time-unit');units[key]=el('strong','00');item.append(units[key],el('small',label));clock.append(item);}
+    const contact=el('a','ติดต่อแอดมิน','supplier-guard-contact');contact.href='https://discord.gg/6axb2QbDHN';contact.target='_blank';contact.rel='noopener noreferrer';contact.hidden=true;
+    status.append(el('div',undefined,'supplier-guard-cooldown-copy'));status.firstElementChild.append(heading,description);status.append(clock,contact);
     section.insertBefore(status,section.querySelector('[data-guard-start]'));
+    const duration=Math.max(0,Number(seconds)||0),until=Date.now()+duration*1000;
+    let timer=null;const update=()=>{const left=Math.max(0,Math.ceil((until-Date.now())/1000));units.hours.textContent=String(Math.floor(left/3600)).padStart(2,'0');units.minutes.textContent=String(Math.floor(left%3600/60)).padStart(2,'0');units.seconds.textContent=String(left%60).padStart(2,'0');if(!left){clock.hidden=true;heading.textContent='ครบเวลารอแล้ว';description.textContent='กรุณาติดต่อแอดมินเพื่อรับเลขยืนยัน';contact.hidden=false;status.classList.add('is-ready');if(timer)clearInterval(timer);}};
     if(start){start.disabled=true;start.dataset.locked='true';}
-  }
-  // Shown before every request. Resolves true only after the customer ticks the box and confirms.
-  function confirmGuardTerms(used){
-    return new Promise(resolve=>{
-      const next=Math.min(GUARD_MAX,used+1),left=Math.max(0,GUARD_MAX-next);
-      const box=el('dialog',undefined,'supplier-guard-terms');box.setAttribute('aria-labelledby','supplier-guard-terms-title');
-      const title=el('h3','ก่อนขอเลขยืนยัน Steam Guard');title.id='supplier-guard-terms-title';
-      const warn=el('p',undefined,'supplier-guard-terms-warning');
-      warn.append(el('strong','1 การซื้อ ขอเลขยืนยันได้เพียง 3 ครั้งเท่านั้น'),el('span',`ครั้งนี้เป็นครั้งที่ ${next} จาก ${GUARD_MAX} · หลังจากนี้เหลืออีก ${left} ครั้ง เมื่อครบ 3 ครั้งต้องซื้อใหม่`));
-      const rules=el('ol',undefined,'supplier-guard-terms-rules');
-      for(const rule of ['หลังจากเข้าสู่ระบบบัญชีแล้ว หากต้องการเปลี่ยนไปใช้บัญชีอื่น ให้กด "สลับบัญชี" (Change account) เท่านั้น ห้ามกด "ออกจากระบบ" (Sign out)',
-        'ติ๊ก "จำรหัสผ่าน" (Remember password) ทุกครั้งที่เข้าสู่ระบบ เพื่อไม่ต้องขอเลขยืนยันบ่อยเกินไป',
-        'หากไม่ปฏิบัติตามและขอเลขยืนยันครบ 3 ครั้งแล้ว ร้านไม่สามารถเพิ่มจำนวนให้ได้ ต้องซื้อสินค้าใหม่'])rules.append(el('li',rule));
-      const label=el('label',undefined,'supplier-guard-terms-check'),check=el('input');check.type='checkbox';
-      label.append(check,el('span','ฉันอ่านและรับทราบเงื่อนไขแล้ว จะปฏิบัติตามกฎข้างต้น'));
-      const actions=el('div',undefined,'supplier-guard-terms-actions');
-      const cancel=el('button','ยกเลิก','supplier-guard-terms-cancel');cancel.type='button';
-      const ok=el('button','ยืนยันและขอเลขยืนยัน','supplier-guard-terms-ok');ok.type='button';ok.disabled=true;
-      actions.append(cancel,ok);box.append(title,warn,rules,label,actions);
-      let answer=false;
-      check.addEventListener('change',()=>{ok.disabled=!check.checked;});
-      cancel.addEventListener('click',()=>box.close());
-      ok.addEventListener('click',()=>{if(!check.checked)return;answer=true;box.close();});
-      box.addEventListener('close',()=>{box.remove();resolve(answer);},{once:true});
-      document.body.append(box);box.showModal();check.focus();
-    });
+    update();timer=setInterval(update,1000);
   }
   async function openInventory(orderId){
     closeVaults();const version=guardVersion;
@@ -255,21 +224,14 @@
   function openGuard(o,dialog){
     const section=el('section',undefined,'supplier-vault-guard');section.append(el('h3','Steam Guard'),el('p','กดรับ Steam Guard เพื่อดูรหัสหรือยืนยันอีเมลเพิ่มเติม'));
     section.querySelector('h3').prepend(vaultIcon('shield'));
-    const quota=el('p',undefined,'supplier-guard-quota');quota.dataset.guardQuota='';section.append(quota);setGuardQuota(section,guardUsedOf(o));
     const start=button('',async()=>{
-      const version=guardVersion;
-      if(guardUsedOf(o)>=GUARD_MAX){showGuardLimit(section,o,start);return;}
-      start.disabled=true;
-      const accepted=await confirmGuardTerms(guardUsedOf(o));
-      if(!accepted||version!==guardVersion||!dialog.open)return;
-      start.classList.add('is-loading');
+      const version=guardVersion;start.disabled=true;start.classList.add('is-loading');
       const loading=el('div',undefined,'supplier-guard-loading');loading.dataset.guardLoading='';const steam=vaultIcon('steam');steam.classList.add('supplier-guard-loading-icon');loading.append(steam,el('span','กำลังตรวจสอบและรับรหัส Steam Guard…'));section.append(loading);
-      try{const result=await api('guard',{orderId:o.id,reason:'ลูกค้าขอ Steam Guard เพื่อเข้าสู่ระบบบัญชีที่ซื้อ'});if(version!==guardVersion||!dialog.open)return;loading.remove();o.guardRequests={used:Math.min(GUARD_MAX,Number(result.code_requests?.used)||guardUsedOf(o)+1),max:GUARD_MAX};setGuardQuota(section,guardUsedOf(o));showGuard(o,result,start,section,dialog);}
-      catch(e){loading.remove();if(isGuardLimit(e.code)){o.guardRequests={used:GUARD_MAX,max:GUARD_MAX};showGuardLimit(section,o,start);}else notice(errors[e.code]||'ยังรับรหัสไม่ได้ กรุณาลองใหม่อีกครั้ง');}
+      try{const result=await api('guard',{orderId:o.id,reason:'ลูกค้าขอ Steam Guard เพื่อเข้าสู่ระบบบัญชีที่ซื้อ'});if(version!==guardVersion||!dialog.open)return;loading.remove();showGuard(o,result,start,section,dialog);}
+      catch(e){loading.remove();if(e.code==='GUARD_COOLDOWN')showGuardCooldown(section,e.retryAfter||86400,start);else if(e.code==='CODE_LIMIT_REACHED')showGuardCooldown(section,0,start);else notice(errors[e.code]||'ยังรับรหัสไม่ได้ กรุณาลองใหม่อีกครั้ง');}
       finally{if(start.isConnected){start.classList.remove('is-loading');start.disabled=start.dataset.locked==='true';}}
     });start.setAttribute('aria-label','รับรหัส Steam Guard');start.append(vaultIcon('steam'),el('span','รับ Steam Guard','supplier-guard-label'),vaultIcon('chevron'));start.dataset.guardStart='';section.append(start);
-    const guardNote=el('p','1 การซื้อขอเลขยืนยันได้ 3 ครั้ง · เข้าสู่ระบบแล้วให้กด "สลับบัญชี" เท่านั้น และติ๊ก "จำรหัสผ่าน" ทุกครั้ง กรุณาเก็บรหัสเป็นความลับ','supplier-vault-guard-note');guardNote.prepend(vaultIcon('info'));section.append(guardNote);dialog.append(section);
-    if(guardUsedOf(o)>=GUARD_MAX)showGuardLimit(section,o,start);
+    const guardNote=el('p','หลังจากกดรับ Steam Guard ระบบจะแสดงรหัสครั้งล่าสุดเพิ่มเติมทันที กรุณาเก็บข้อมูลเป็นความลับ ไม่ควรเปิดเผยให้ผู้อื่น','supplier-vault-guard-note');guardNote.prepend(vaultIcon('info'));section.append(guardNote);dialog.append(section);
   }
   function showGuard(o,result,start,target,dialog){
     document.querySelectorAll('[data-supplier-guard]').forEach(n=>n.remove());clearInterval(guardTimer);
@@ -280,10 +242,10 @@
     guardTimer=setInterval(async()=>{
       if(version!==guardVersion||!dialog.open||currentOrder?.id!==o.id){clearInterval(guardTimer);box.remove();delete start.dataset.locked;start.disabled=false;return;}
       if(document.hidden)return;
-      const left=Math.max(0,Math.ceil((windowUntil-Date.now())/1000));status.textContent=`เหลือ ${left} วินาที · ขอเลขยืนยันแล้ว ${guardUsedOf(o)}/${GUARD_MAX} ครั้ง`;
+      const left=Math.max(0,Math.ceil((windowUntil-Date.now())/1000));status.textContent=`เหลือ ${left} วินาที · ใช้แล้ว ${result.code_requests.used}/${result.code_requests.max} รอบ`;
       if(Date.now()>=validUntil)code.textContent='—';
-      if(!left){clearInterval(guardTimer);code.textContent='หมดรอบ';delete start.dataset.locked;start.disabled=false;if(guardUsedOf(o)>=GUARD_MAX)showGuardLimit(target,o,start);return;}
-      if(Date.now()>=validUntil-1000 && left>4&&!busy){busy=true;try{const next=await api('guard',{orderId:o.id});if(version!==guardVersion||!dialog.open)return;code.textContent=next.code;validUntil=Date.now()+next.valid_for_sec*1000;windowUntil=Date.now()+next.window.expires_in_sec*1000;}catch(e){clearInterval(guardTimer);code.textContent='—';status.textContent=errors[e.code]||'ยังไม่ทราบผล กรุณารอ 65 วินาทีก่อนเปิดรอบใหม่';delete start.dataset.locked;start.disabled=false;if(isGuardLimit(e.code)||guardUsedOf(o)>=GUARD_MAX)showGuardLimit(target,o,start);}finally{busy=false;}}
+      if(!left){clearInterval(guardTimer);code.textContent='หมดรอบ';delete start.dataset.locked;start.disabled=false;return;}
+      if(Date.now()>=validUntil-1000 && left>4&&!busy){busy=true;try{const next=await api('guard',{orderId:o.id});if(version!==guardVersion||!dialog.open)return;code.textContent=next.code;validUntil=Date.now()+next.valid_for_sec*1000;windowUntil=Date.now()+next.window.expires_in_sec*1000;}catch(e){clearInterval(guardTimer);code.textContent='—';status.textContent=errors[e.code]||'ยังไม่ทราบผล กรุณารอ 65 วินาทีก่อนเปิดรอบใหม่';delete start.dataset.locked;start.disabled=false;}finally{busy=false;}}
     },1000);
   }
   function mount(){
