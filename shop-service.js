@@ -19,11 +19,15 @@ export function publicSupplierProduct(row){
     screenshots:Array.isArray(row.steam?.screenshots)?row.steam.screenshots.slice(0,8).map(imageURL).filter(Boolean):[],
     requirements:steamText(row.steam?.pc_requirements?.minimum),recommendedRequirements:steamText(row.steam?.pc_requirements?.recommended)};
 }
+// One purchase may request Steam Guard codes at most 3 times in total. No reset, no cooldown: buy again for more.
+const GUARD_ORDER_MAX=3;
+const guardUsed=s=>Math.min(GUARD_ORDER_MAX,Math.max(0,Math.trunc(Number(s?.guard_requests_used))||0));
 const safeOrder=(s,o)=>({id:s.order_id,name:s.product_name,image:imageURL(s.product_image),price:Number(s.selling_price),
   state:s.state,status:o.status,paymentStatus:o.payment_status,orderNumber:o.order_number,paymentMethod:o.payment_method,
   total:Number(o.total),pointsRedeemedAmount:Number(o.points_redeemed_amount||0),expiresAt:o.expires_at,createdAt:s.created_at,
   providerOrderNumber:s.provider_order_no||'',hasSlip:Boolean(o.payment_slip_path),
-  needsSupport:s.state==='blocked'||s.state==='uncertain',canReceive:s.state==='delivered'&&o.payment_status==='verified'&&o.status==='delivered'});
+  needsSupport:s.state==='blocked'||s.state==='uncertain',canReceive:s.state==='delivered'&&o.payment_status==='verified'&&o.status==='delivered',
+  productId:typeof s.product_id==='string'?s.product_id:'',guardRequests:{used:guardUsed(s),max:GUARD_ORDER_MAX}});
 
 export function createSupplierShop({env=process.env,db=createShopDb({env}),client=create499kFulfillmentClient({env}),sync=catalog=>syncSupplierCatalog({env,db,catalog}),steam=getSteamMetadata}={}){
   function ready(){
@@ -177,17 +181,32 @@ export function createSupplierShop({env=process.env,db=createShopDb({env}),clien
       ready();const {s,o}=await owned(orderId,userId);
       if(s.state!=='delivered'||o.status!=='delivered'||o.payment_status!=='verified')throw new ShopError('DELIVERY_NOT_READY',409);
       if(reason!==undefined&&(typeof reason!=='string'||[...reason.trim()].length<5||[...reason.trim()].length>500))throw new ShopError('INVALID_GUARD_REASON',400);
+      const usedBefore=guardUsed(s);
+      // A new round (button press) is one of the 3 requests. Refreshing codes inside an open round is free.
+      if(reason!==undefined&&usedBefore>=GUARD_ORDER_MAX)throw new ShopError('GUARD_ORDER_LIMIT',409);
       await limit('supplier-read');
       const lease=await db.rpc('server_supplier_guard_begin',{p_order_id:orderId,p_user_id:userId,p_new_round:reason!==undefined});
-      if(lease?.blocked){const error=new ShopError('GUARD_COOLDOWN',429);error.retryAfter=Number(lease.retryAfterSeconds)||86400;throw error;}
+      // The old 24-hour cooldown is no longer offered to customers: a blocked lease means this purchase is used up.
+      if(lease?.blocked)throw new ShopError('GUARD_ORDER_LIMIT',409);
+      // Keeps working before the SQL migration is installed; the count is then only shown, not stored.
+      const record=async(newRound,supplierUsed)=>{
+        try{
+          const stored=await db.rpc('server_supplier_guard_record',{p_order_id:orderId,p_user_id:userId,p_new_round:newRound,p_supplier_used:supplierUsed});
+          if(Number.isInteger(stored))return Math.min(GUARD_ORDER_MAX,Math.max(0,stored));
+        }catch(error){if(error?.code!=='SUPPLIER_MIGRATION_REQUIRED')throw error;}
+        return Math.min(GUARD_ORDER_MAX,Math.max(usedBefore+(newRound?1:0),supplierUsed||0));
+      };
+      let result;
       try{
-        const result=await client.steamGuard({providerOrderNo:s.provider_order_no,reason});
+        result=await client.steamGuard({providerOrderNo:s.provider_order_no,reason});
         await db.rpc('server_supplier_guard_finish',{p_order_id:orderId,p_token:lease.token,p_window_seconds:result.window.expires_in_sec,p_request_count:result.code_requests.used});
-        return result;
       }catch(error){
         await db.rpc('server_supplier_guard_finish',{p_order_id:orderId,p_token:lease.token,p_window_seconds:null,p_request_count:error?.code==='CODE_LIMIT_REACHED'?3:null}).catch(()=>{});
+        if(error?.code==='CODE_LIMIT_REACHED'){await record(false,GUARD_ORDER_MAX).catch(()=>{});throw new ShopError('GUARD_ORDER_LIMIT',409);}
         throw error;
       }
+      const used=await record(result.window.new_round===true,result.code_requests.used).catch(()=>Math.min(GUARD_ORDER_MAX,usedBefore+(result.window.new_round?1:0)));
+      return {...result,code_requests:{used,max:GUARD_ORDER_MAX}};
     },
     // Hiding must work even if the provider is down or live purchasing is disabled.
     async hide(){return db.hide499kProducts();},
